@@ -1,43 +1,101 @@
-﻿namespace tela2
+﻿using tela2.Services;
+using tela2.Models;
+
+namespace tela2
 {
-}
-private async void AbrirAdicionarUsuario_Clicked(object sender, EventArgs e)
-{
-    await Navigation.PushAsync(new AdicionarUsuarioPage());
-}
-public partial class MainPage : ContentPage
-{
-    int count = 0;
-
-    // Referência ao botão do contador
-    private Button CounterBtn;
-
-    public MainPage()
+    public partial class MainPage : ContentPage
     {
-        InitializeComponent();
-        // Supondo que o botão tenha o nome "CounterBtn" no XAML
-        CounterBtn = this.FindByName<Button>("CounterBtn");
-    }
+        private readonly UsuarioService _usuarioService;
 
-    // Corrigido: método de evento deve estar dentro da classe e sem modificador 'private' para eventos
-    async void AbrirAdicionarUsuario_Clicked(object sender, EventArgs e)
-    {
-        // 'Navigation' está disponível dentro de ContentPage
-        await Navigation.PushAsync(new AdicionarUsuarioPage());
-    }
-
-    private void OnCounterClicked(object? sender, EventArgs e)
-    {
-        count++;
-
-        if (CounterBtn != null)
+        public MainPage()
         {
-            if (count == 1)
-                CounterBtn.Text = $"Clicked {count} time";
-            else
-                CounterBtn.Text = $"Clicked {count} times";
+            InitializeComponent();
+            _usuarioService = UsuarioService.Instance;
+            CarregarUsuarios();
+        }
 
-            SemanticScreenReader.Announce(CounterBtn.Text);
+        protected override void OnAppearing()
+        {
+            base.OnAppearing();
+            CarregarUsuarios();
+        }
+
+        private void CarregarUsuarios()
+        {
+            var usuarios = _usuarioService.ObterTodos();
+            collectionUsuarios.ItemsSource = usuarios;
+            AtualizarContador();
+        }
+
+        private void AtualizarContador()
+        {
+            var total = _usuarioService.ObterTodos().Count;
+            lblContador.Text = total == 1
+                ? "1 usuário cadastrado"
+                : $"{total} usuários cadastrados";
+        }
+
+        private async void OnAdicionarUsuarioClicked(object sender, EventArgs e)
+        {
+            await Shell.Current.GoToAsync("adicionarusuario");
+        }
+
+        private async void OnRemoverUsuario(object sender, EventArgs e)
+        {
+            var button = (Button)sender;
+            var usuarioId = button.CommandParameter?.ToString();
+
+            if (string.IsNullOrEmpty(usuarioId))
+                return;
+
+            var usuario = _usuarioService.ObterPorId(usuarioId);
+            if (usuario == null)
+                return;
+
+            bool confirmacao = await DisplayAlert(
+                "Confirmar Exclusão",
+                $"Deseja realmente remover o usuário '{usuario.NomeCompleto}'?",
+                "Sim",
+                "Não");
+
+            if (confirmacao)
+            {
+                bool sucesso = await _usuarioService.RemoverUsuario(usuarioId);
+
+                if (sucesso)
+                {
+                    await DisplayAlert("Sucesso", "Usuário removido com sucesso!", "OK");
+                    CarregarUsuarios();
+                }
+                else
+                {
+                    await DisplayAlert("Erro", "Não foi possível remover o usuário.", "OK");
+                }
+            }
+        }
+
+        private async void OnLimparTodosClicked(object sender, EventArgs e)
+        {
+            var total = _usuarioService.ObterTodos().Count;
+
+            if (total == 0)
+            {
+                await DisplayAlert("Aviso", "Não há usuários para remover.", "OK");
+                return;
+            }
+
+            bool confirmacao = await DisplayAlert(
+                "Confirmar Limpeza",
+                $"Deseja realmente remover TODOS os {total} usuários?",
+                "Sim",
+                "Não");
+
+            if (confirmacao)
+            {
+                await _usuarioService.LimparTodos();
+                await DisplayAlert("Sucesso", "Todos os usuários foram removidos!", "OK");
+                CarregarUsuarios();
+            }
         }
     }
 }

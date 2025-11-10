@@ -1,6 +1,6 @@
 ﻿<?xml version="1.0" encoding="utf-8" ?>
 <ContentPage xmlns="http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:x="http://schemas.microsoft.com/winfx/2009/xaml"
              x:Class="tela2.AdicionarUsuarioPage"
              Shell.NavBarIsVisible="False"
              BackgroundColor="White">
@@ -20,16 +20,16 @@
 
             <!-- Botão Voltar -->
             <ImageButton Grid.Column="0"
-                        Aspect="Center"
+                        Aspect="Center" 
                         WidthRequest="30"
-                        HeightRequest="30"
+                        HeightRequest="40"
                         BackgroundColor="Transparent"
                         Clicked="BtnVoltar_Clicked">
                 <ImageButton.Source>
                     <FontImageSource 
                         Glyph="←" 
                         FontFamily="Arial"
-                        Size="32" 
+                        Size="42" 
                         Color="White"/>
                 </ImageButton.Source>
             </ImageButton>
@@ -101,7 +101,7 @@
                                BackgroundColor="Transparent"/>
 
                         <Label Text="✉" 
-                               FontSize="16" 
+                               FontSize="28" 
                                TextColor="#999999"
                                VerticalOptions="Center"
                                Margin="15,0,0,0"
@@ -129,13 +129,6 @@
                                 HeightRequest="50"
                                 Margin="40,0,10,0"
                                 BackgroundColor="Transparent">
-                            <Picker.Items>
-                                <x:String>Gerente</x:String>
-                                <x:String>Supervisor</x:String>
-                                <x:String>Analista</x:String>
-                                <x:String>Assistente</x:String>
-                                <x:String>Desenvolvedor</x:String>
-                            </Picker.Items>
                         </Picker>
 
                         <Label Text="💼" 

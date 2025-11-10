@@ -1,168 +1,111 @@
-﻿using Swashbuckle.Swagger;
-using static System.Net.Mime.MediaTypeNames;
+﻿using tela2.Models;
+using tela2.Services;
 
-vxmlns = "http://schemas.microsoft.com/dotnet/2021/maui"
-             xmlns: x = "http://schemas.microsoft.com/winfx/2006/xaml"
-             x: Class = "tela2.AdicionarUsuarioPage"
-             Shell.NavBarIsVisible = "False"
-             BackgroundColor = "White" >
+namespace tela2
+{
+    public partial class AdicionarUsuarioPage : ContentPage
+    {
+        private readonly UsuarioService _usuarioService;
 
-    < Grid >
-        < Grid.RowDefinitions >
-            < RowDefinition Height = "60" />
-            < RowDefinition Height = "*" />
-        </ Grid.RowDefinitions >
+        public AdicionarUsuarioPage()
+        {
+            InitializeComponent();
+            _usuarioService = UsuarioService.Instance;
 
-        < !--Header azul-- >
-        < Grid Grid.Row = "0" BackgroundColor = "#1E3A8A" >
-            < Grid.ColumnDefinitions >
-                < ColumnDefinition Width = "60" />
-                < ColumnDefinition Width = "*" />
-            </ Grid.ColumnDefinitions >
+            // Adicionar itens ao Picker programaticamente
+            pickerCargo.Items.Add("Gerente");
+            pickerCargo.Items.Add("Supervisor");
+            pickerCargo.Items.Add("Analista");
+            pickerCargo.Items.Add("Assistente");
+            pickerCargo.Items.Add("Desenvolvedor");
+        }
 
-            < !--Botão Voltar-- >
-            < ImageButton Grid.Column = "0"
-                        Aspect = "Center"
-                        WidthRequest = "30"
-                        HeightRequest = "30"
-                        BackgroundColor = "Transparent"
-                        Clicked = "BtnVoltar_Clicked" >
-                < ImageButton.Source >
-                    < FontImageSource
-                        Glyph = "←"
-                        FontFamily = "Arial"
-                        Size = "32"
-                        Color = "White" />
-                </ ImageButton.Source >
-            </ ImageButton >
+        private async void BtnVoltar_Clicked(object sender, EventArgs e)
+        {
+            await Navigation.PopAsync();
+        }
 
-            < !--Título-- >
-            < Label Grid.Column = "1"
-                   Text = "Adicionar Usuário"
-                   FontSize = "18"
-                   FontAttributes = "Bold"
-                   TextColor = "White"
-                   VerticalOptions = "Center"
-                   Margin = "0,0,20,0" />
-        </ Grid >
+        private async void BtnSalvar_Clicked(object sender, EventArgs e)
+        {
+            // Validações
+            if (string.IsNullOrWhiteSpace(txtNomeCompleto.Text))
+            {
+                await DisplayAlert("Atenção", "Por favor, digite o nome completo", "OK");
+                txtNomeCompleto.Focus();
+                return;
+            }
 
-        < !--Conteúdo do formulário-- >
-        < ScrollView Grid.Row = "1" >
-            < VerticalStackLayout Padding = "20" Spacing = "15" >
+            if (string.IsNullOrWhiteSpace(txtEmail.Text))
+            {
+                await DisplayAlert("Atenção", "Por favor, digite o e-mail", "OK");
+                txtEmail.Focus();
+                return;
+            }
 
-                < !--Nome completo-- >
-                < Label Text = "Nome completo"
-                       FontSize = "14"
-                       TextColor = "#333333"
-                       Margin = "0,5,0,0" />
+            if (!IsValidEmail(txtEmail.Text))
+            {
+                await DisplayAlert("Atenção", "Por favor, digite um e-mail válido", "OK");
+                txtEmail.Focus();
+                return;
+            }
 
-                < Frame BorderColor = "#E0E0E0"
-                       CornerRadius = "8"
-                       Padding = "0"
-                       HasShadow = "False"
-                       BackgroundColor = "White" >
-                    < Grid >
-                        < Entry x: Name = "txtNomeCompleto"
-                               Placeholder = "Digite o nome completo"
-                               PlaceholderColor = "#AAAAAA"
-                               TextColor = "#333333"
-                               FontSize = "14"
-                               HeightRequest = "50"
-                               Margin = "40,0,10,0"
-                               BackgroundColor = "Transparent" />
+            if (pickerCargo.SelectedIndex == -1)
+            {
+                await DisplayAlert("Atenção", "Por favor, selecione um cargo", "OK");
+                return;
+            }
 
-                        < Label Text = "👤"
-                               FontSize = "18"
-                               TextColor = "#999999"
-                               VerticalOptions = "Center"
-                               Margin = "15,0,0,0"
-                               InputTransparent = "True" />
-                    </ Grid >
-                </ Frame >
+            // Criar novo usuário
+            var novoUsuario = new Usuario
+            {
+                NomeCompleto = txtNomeCompleto.Text.Trim(),
+                Email = txtEmail.Text.Trim().ToLower(),
+                Cargo = pickerCargo.Items[pickerCargo.SelectedIndex]
+            };
 
-                < !--E - mail-- >
-                < Label Text = "E-mail"
-                       FontSize = "14"
-                       TextColor = "#333333"
-                       Margin = "0,5,0,0" />
+            // Salvar no serviço
+            bool sucesso = await _usuarioService.AdicionarUsuario(novoUsuario);
 
-                < Frame BorderColor = "#E0E0E0"
-                       CornerRadius = "8"
-                       Padding = "0"
-                       HasShadow = "False"
-                       BackgroundColor = "White" >
-                    < Grid >
-                        < Entry x: Name = "txtEmail"
-                               Placeholder = "Digite o e-mail"
-                               PlaceholderColor = "#AAAAAA"
-                               TextColor = "#333333"
-                               FontSize = "14"
-                               Keyboard = "Email"
-                               HeightRequest = "50"
-                               Margin = "40,0,10,0"
-                               BackgroundColor = "Transparent" />
+            if (sucesso)
+            {
+                await DisplayAlert(
+                    "Sucesso! 🎉",
+                    $"Usuário '{novoUsuario.NomeCompleto}' cadastrado com sucesso!",
+                    "OK");
 
-                        < Label Text = "✉"
-                               FontSize = "16"
-                               TextColor = "#999999"
-                               VerticalOptions = "Center"
-                               Margin = "15,0,0,0"
-                               InputTransparent = "True" />
-                    </ Grid >
-                </ Frame >
+                // Limpar campos
+                LimparCampos();
 
-                < !--Cargo-- >
-                < Label Text = "Cargo"
-                       FontSize = "14"
-                       TextColor = "#333333"
-                       Margin = "0,5,0,0" />
+                // Voltar para tela anterior
+                await Navigation.PopAsync();
+            }
+            else
+            {
+                await DisplayAlert(
+                    "Erro",
+                    "Não foi possível cadastrar o usuário. Tente novamente.",
+                    "OK");
+            }
+        }
 
-                < Frame BorderColor = "#E0E0E0"
-                       CornerRadius = "8"
-                       Padding = "0"
-                       HasShadow = "False"
-                       BackgroundColor = "White" >
-                    < Grid >
-                        < Picker x: Name = "pickerCargo"
-                                Title = "Selecione um cargo"
-                                TitleColor = "#AAAAAA"
-                                TextColor = "#333333"
-                                FontSize = "14"
-                                HeightRequest = "50"
-                                Margin = "40,0,10,0"
-                                BackgroundColor = "Transparent" >
-                            < Picker.Items >
-                                < x:String > Gerente </ x:String >
-                                < x:String > Supervisor </ x:String >
-                                < x:String > Analista </ x:String >
-                                < x:String > Assistente </ x:String >
-                                < x:String > Desenvolvedor </ x:String >
-                            </ Picker.Items >
-                        </ Picker >
+        private void LimparCampos()
+        {
+            txtNomeCompleto.Text = string.Empty;
+            txtEmail.Text = string.Empty;
+            pickerCargo.SelectedIndex = -1;
+        }
 
-                        < Label Text = "💼"
-                               FontSize = "16"
-                               TextColor = "#999999"
-                               VerticalOptions = "Center"
-                               Margin = "15,0,0,0"
-                               InputTransparent = "True" />
-                    </ Grid >
-                </ Frame >
-
-                < !--Botão Salvar-- >
-                < Button x: Name = "btnSalvar"
-                        Text = "Salvar Usuário"
-                        FontSize = "16"
-                        FontAttributes = "Bold"
-                        TextColor = "White"
-                        BackgroundColor = "#1E3A8A"
-                        HeightRequest = "50"
-                        CornerRadius = "8"
-                        Margin = "0,20,0,0"
-                        Clicked = "BtnSalvar_Clicked" />
-
-            </ VerticalStackLayout >
-        </ ScrollView >
-    </ Grid >
-
-</ ContentPage >
+        private bool IsValidEmail(string email)
+        {
+            try
+            {
+                var addr = new System.Net.Mail.MailAddress(email);
+                return addr.Address == email;
+            }
+            catch
+            {
+                return false;
+            }
+        }
+    }
+}
